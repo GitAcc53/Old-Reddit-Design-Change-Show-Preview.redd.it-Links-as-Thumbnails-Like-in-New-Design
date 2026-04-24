@@ -1,0 +1,64 @@
+// ==UserScript==
+// @name         Old Reddit Design Change , Show Preview.redd.it Links as Thumbnails Like in New Design
+// @namespace    http://tampermonkey.net/
+// @version      1.2
+// @description  Yorumlardaki preview.redd.it linklerini sh.reddit'teki gibi daha küçük, kenarlıksız, ve sadece görselin kendisine tıklanabilir mini görsellere dönüştürür.
+// @author       Gemini
+// @match        https://*.reddit.com/*
+// @grant        none
+// ==/UserScript==
+
+(function() {
+    'use strict';
+
+    function fixImages() {
+        const links = document.querySelectorAll('.usertext-body a[href*="preview.redd.it"]');
+
+        links.forEach(link => {
+            const parent = link.parentNode;
+            // Sadece link metni <image> ise veya sonu görsel uzantılı ise
+            if (link.innerText.includes('<image>') || link.href.match(/\.(jpeg|jpg|png|gif|webp)/i)) {
+
+                // --- MİNİ BOYUT AYARLARI ---
+                const imgHeight = '120px'; // Sh.reddit'teki mini boyutu taklit eder (image_4.png'e yakın)
+
+                // Görsel elementini oluştur
+                const img = document.createElement('img');
+                img.src = link.href;
+
+                // --- STİLLERİ AYARLA ---
+                img.style.maxHeight = imgHeight;
+                img.style.maxWidth = '100%';
+                img.style.display = 'block'; // Ayrı satırda
+                img.style.margin = '4px 0'; // Dikey boşluk (sh.reddit gibi)
+                img.style.borderRadius = '3px';
+                img.style.border = 'none'; // KENARLIK YOK (beyaz çizgiyi kaldırır)
+                img.style.cursor = 'pointer'; // Tıklanabilir
+
+                // --- TIKLAMA OLAYINI EKLE ---
+                // Bu olay sadece 'img' elementine tıklandığında çalışır,
+                // sağındaki boş alan tıklanamaz hale gelir.
+                img.addEventListener('click', () => {
+                    window.open(link.href, '_blank');
+                });
+
+                // Orijinal linki görselle değiştir
+                parent.insertBefore(img, link);
+                parent.removeChild(link);
+            }
+        });
+    }
+
+    // Sayfa yüklendiğinde çalıştır
+    fixImages();
+
+    // Dinamik olarak yüklenen yeni yorumlar için gözlemci
+    const observer = new MutationObserver((mutations) => {
+        fixImages();
+    });
+
+    observer.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+})();
